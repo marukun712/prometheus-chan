@@ -1,10 +1,7 @@
 import type { Animation } from "@kokoro/rig";
 import {
-	type LevelState,
 	type Message,
 	MessageSchema,
-	type Pack,
-	type Profile,
 	type State,
 	StateSchema,
 } from "../src/schema.ts";
@@ -13,20 +10,12 @@ import {
 	loadCharacter,
 	makeAnims,
 	makeApplyFace,
-	makeApplyProps,
 	makeBodyRig,
 	makeGroupRigs,
-	seqDuration,
+	moveDuration,
 	setupStage,
 } from "./character.ts";
-import {
-	careLines,
-	currentLevel,
-	emptyInputs,
-	fetchPack,
-	resolveMoves,
-} from "./pack.ts";
-import { makeTemplate } from "./template.ts";
+import { emptyInputs, fetchAnim } from "./pack.ts";
 
 const voicePlayer = new Audio();
 
@@ -70,49 +59,6 @@ function appendChatMessage(log: HTMLElement, message: Message) {
 	log.scrollTop = log.scrollHeight;
 }
 
-function renderState(
-	view: HTMLElement,
-	pack: Pack,
-	profile: Profile,
-	levelState: LevelState,
-) {
-	view.replaceChildren();
-	for (const part of profile.parts) {
-		const levelName = levelState[part.id];
-		if (!levelName) continue;
-
-		const level = pack.levels.find((l) => l.name === levelName);
-		if (!level) continue;
-
-		const item = document.createElement("span");
-		item.textContent = `${part.label}\n${level.label}`;
-		item.style.color = level.color;
-		view.appendChild(item);
-	}
-}
-
-function renderCare(
-	view: HTMLElement,
-	profile: Profile,
-	levelState: LevelState,
-) {
-	view.replaceChildren();
-	const lines = careLines(profile, levelState);
-
-	if (lines.length === 0) {
-		const item = document.createElement("li");
-		item.textContent = "特にないよ";
-		view.appendChild(item);
-		return;
-	}
-
-	for (const line of lines) {
-		const item = document.createElement("li");
-		item.textContent = line;
-		view.appendChild(item);
-	}
-}
-
 async function main() {
 	const stage = document.getElementById("stage");
 	if (!stage) return;
@@ -120,112 +66,76 @@ async function main() {
 	const chatLog = document.getElementById("chat-log");
 	if (!chatLog) return;
 
-	const stateView = document.getElementById("state");
-	if (!stateView) return;
+	const anim = await fetchAnim();
+	if (!anim) return;
 
-	const careView = document.getElementById("care");
-	if (!careView) return;
-
-	const careButton = document.getElementById("care-toggle");
-	if (!careButton) return;
-
-	const loaded = await fetchPack();
-	if (!loaded) return;
-	const { pack, profile } = loaded;
-
-	let state: State = { inputs: emptyInputs(profile), levelState: {} };
-	let moves = resolveMoves(pack, state.inputs);
-
-	careButton.addEventListener("click", () => {
-		careView.hidden = !careView.hidden;
-		if (!careView.hidden) renderCare(careView, profile, state.levelState);
-	});
+	const idle = anim.move[anim.idle.move];
+	if (!idle) {
+		console.error(`${anim.idle.move} というmoveはありません`);
+		return;
+	}
 
 	const { app, viewport } = await setupStage(stage);
 
-	const character = await loadCharacter(`/pack/${pack.psd}`);
+	const character = await loadCharacter(`/pack/${anim.psd}`);
 	viewport.addChild(character.container);
 
-	const bodyRig = makeBodyRig(character.nodes, pack.groups);
-	const groupRigs = makeGroupRigs(character.nodes, pack.groups);
+	const bodyRig = makeBodyRig(character.nodes, anim.group);
+	const groupRigs = makeGroupRigs(character.nodes, anim.group);
 
-	const template = makeTemplate(bodyRig);
-	const applyFace = makeApplyFace(character.nodes, pack.faces);
+	const applyFace = makeApplyFace(character.nodes, anim.face);
+	applyFace(anim.idle.face);
 
-	const propNames = [...new Set(pack.levels.flatMap((level) => level.show))];
-	const applyProps = makeApplyProps(character.nodes, propNames);
-
-	let currentAnim = new Map<string, Animation>();
-	let playing: string | undefined;
+	let inputs = emptyInputs(anim);
+	let anims: Map<string, Animation> = makeAnims(idle, inputs, bodyRig.h);
 	let time = 0;
-	let backToLevel: ReturnType<typeof setTimeout> | undefined;
+	let playing = anim.idle.move;
+	let received = anim.idle.move;
+	let backToIdle: ReturnType<typeof setTimeout> | undefined;
 
-	const levelFace = () => currentLevel(pack, profile, state.levelState)?.face;
-	const levelShow = () =>
-		currentLevel(pack, profile, state.levelState)?.show ?? [];
-
-	const play = (name?: string) => {
-		const target = name ?? currentLevel(pack, profile, state.levelState)?.move;
-		const move = moves.find((m) => m.name === target);
-		if (!move) return undefined;
-
-		playing = move.name;
-		currentAnim = makeAnims(move, template);
+	const play = (name: string) => {
+		const move = anim.move[name];
+		if (!move) {
+			console.error(`${name} というmoveはありません`);
+			return undefined;
+		}
+		playing = name;
+		anims = makeAnims(move, inputs, bodyRig.h);
 		time = 0;
-		applyFace(move.face ?? levelFace());
 		return move;
 	};
 
-	for (const node of character.nodes) {
-		node.sprite.eventMode = "static";
-		node.sprite.on("pointertap", () => {
-			const level = currentLevel(pack, profile, state.levelState);
-			if (level) playVoice(level.voice);
-		});
-	}
-
 	app.ticker.add((ticker) => {
 		time += ticker.deltaMS / 1000;
-		applyAnim(currentAnim, time, bodyRig, groupRigs);
+		applyAnim(anims, time, bodyRig, groupRigs);
 	});
 
-	const refresh = (next: State) => {
-		state = next;
-		moves = resolveMoves(pack, state.inputs);
-		renderState(stateView, pack, profile, state.levelState);
-		applyProps(levelShow());
+	listenMessages(
+		(message) => {
+			appendChatMessage(chatLog, message);
+			if (message.voice) playVoice(message.voice);
+		},
+		(state) => {
+			inputs = state.inputs;
+			applyFace(state.face);
 
-		if (playing === undefined) {
-			play();
-			return;
-		}
+			if (state.move === received) {
+				const move = anim.move[playing];
+				if (move) anims = makeAnims(move, inputs, bodyRig.h);
+				return;
+			}
 
-		const move = moves.find((m) => m.name === playing);
-		if (!move) return;
-		currentAnim = makeAnims(move, template);
-		applyFace(move.face ?? levelFace());
-	};
+			received = state.move;
+			clearTimeout(backToIdle);
 
-	listenMessages((message) => {
-		appendChatMessage(chatLog, message);
+			const move = play(state.move);
+			if (!move || move.loop) return;
 
-		if (message.voice) playVoice(message.voice);
-
-		const move = play(message.move);
-		if (!move) return;
-
-		clearTimeout(backToLevel);
-		if (move.loop) return;
-
-		let longest = 0;
-		for (const group of move.groups) {
-			longest = Math.max(longest, seqDuration(group.seq));
-		}
-
-		backToLevel = setTimeout(() => {
-			play();
-		}, longest * 1000);
-	}, refresh);
+			backToIdle = setTimeout(() => {
+				play(anim.idle.move);
+			}, moveDuration(move, inputs) * 1000);
+		},
+	);
 }
 
 main();

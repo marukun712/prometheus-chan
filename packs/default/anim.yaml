@@ -1,0 +1,32 @@
+prometheus:
+  url: http://localhost:9090
+  interval: 1000
+query:
+  head: '1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5s]))'
+  hands: "max(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)"
+  mail_in: 'rate(node_network_receive_bytes_total{device!~"lo|veth.*|docker.*|br-.*"}[5s]) / node_network_speed_bytes'
+  mail_out: 'rate(node_network_transmit_bytes_total{device!~"lo|veth.*|docker.*|br-.*"}[5s]) / node_network_speed_bytes'
+psd: images/character_props.psd
+face: [default, tired, wink, sad, angry]
+group:
+  face: [face, iris_R, iris_L, eyebrow_L, eyebrow_R, mouth, glasses]
+  front-hair: [front_hair]
+  back-hair: [back_hair]
+  list: [list]
+  mail: [mail]
+idle:
+  face: default
+  move: breathe
+move:
+  breathe:
+    loop: true
+    group:
+      body:
+        - { pose: { lerp: [neutral, up], t: head }, duration: 1.5 }
+        - { pose: neutral, duration: 1.5 }
+  nod:
+    loop: false
+    group:
+      body:
+        - { pose: down, duration: 0.3 }
+        - { pose: neutral, duration: 0.3 }

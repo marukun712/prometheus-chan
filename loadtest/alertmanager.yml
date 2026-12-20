@@ -1,0 +1,11 @@
+route:
+  receiver: prometheus-chan
+  group_by: [alertname]
+  group_wait: 1s
+  group_interval: 1s
+  repeat_interval: 1h
+
+receivers:
+  - name: prometheus-chan
+    webhook_configs:
+      - url: http://localhost:3000/alert

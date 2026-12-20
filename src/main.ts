@@ -1,17 +1,15 @@
-import { loadMetric, loadPack, loadProfile } from "./load.ts";
+import { loadAlert, loadAnim } from "./load.ts";
 import { CharacterRunner } from "./runner.ts";
 
-const [target, metricFile] = process.argv.slice(2);
-const [packName, profileName] = (target ?? "").split("/");
+const [packName] = process.argv.slice(2);
 
-if (!packName || !profileName || !metricFile) {
-	console.error("使い方: bun run runner <pack>/<profile> <metrics>");
+if (!packName) {
+	console.error("使い方: bun run runner <pack>");
 	process.exit(1);
 }
 
 const packDir = `./packs/${packName}`;
-const pack = loadPack(`${packDir}/pack.kdl`);
-const profile = loadProfile(`${packDir}/profiles/${profileName}.kdl`);
-const metric = loadMetric(`./conf/metrics/${metricFile}`);
+const anim = loadAnim(`${packDir}/anim.yaml`);
+const alert = loadAlert(`${packDir}/alert.yaml`);
 
-new CharacterRunner(packDir, profileName, pack, profile, metric).start();
+new CharacterRunner(packDir, anim, alert).start();

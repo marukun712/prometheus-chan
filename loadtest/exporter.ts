@@ -231,3 +231,4 @@ function handler(request: Request): Response {
 }
 
 Bun.serve({ port: 9100, fetch: handler });
+console.log("Server started at http://localhost:9100");

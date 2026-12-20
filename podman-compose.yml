@@ -8,3 +8,11 @@ services:
       - --storage.tsdb.retention.time=1h
     volumes:
       - ./loadtest:/loadtest:ro
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.28.1
+    network_mode: host
+    command:
+      - --config.file=/loadtest/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./loadtest:/loadtest:ro

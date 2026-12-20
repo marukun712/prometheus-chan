@@ -1,5 +1,4 @@
-import type { Animation } from "@kokoro/rig";
-import type { Inputs, Pack, Profile } from "../src/schema.ts";
+import type { Anim, Inputs } from "../src/schema.ts";
 import {
 	applyAnim,
 	loadCharacter,
@@ -9,46 +8,40 @@ import {
 	makeGroupRigs,
 	setupStage,
 } from "./character.ts";
-import { emptyInputs, fetchPack, resolveMoves } from "./pack.ts";
-import { makeTemplate } from "./template.ts";
+import { emptyInputs, fetchAnim } from "./pack.ts";
 
-function renderMoveList(view: HTMLElement, pack: Pack) {
+function renderMoveList(view: HTMLElement, anim: Anim) {
 	view.replaceChildren();
-	for (const move of pack.moves) {
+	for (const name of Object.keys(anim.move)) {
 		const item = document.createElement("li");
 		const link = document.createElement("a");
-		link.href = `/move?name=${encodeURIComponent(move.name)}`;
-		link.textContent = move.name;
+		link.href = `/move?name=${encodeURIComponent(name)}`;
+		link.textContent = name;
 		item.appendChild(link);
 		view.appendChild(item);
 	}
 }
 
-function renderInputs(
-	view: HTMLElement,
-	profile: Profile,
-	inputs: Inputs,
-	onChange: () => void,
-) {
+function renderInputs(view: HTMLElement, inputs: Inputs, onChange: () => void) {
 	view.replaceChildren();
-	for (const input of profile.inputs) {
+	for (const name of Object.keys(inputs)) {
 		const item = document.createElement("li");
 
 		const label = document.createElement("label");
-		label.textContent = input.name;
+		label.textContent = name;
 
 		const range = document.createElement("input");
 		range.type = "range";
 		range.min = "0";
 		range.max = "1";
 		range.step = "0.01";
-		range.value = String(inputs[input.name]);
+		range.value = String(inputs[name]);
 
 		const value = document.createElement("output");
 		value.textContent = range.value;
 
 		range.addEventListener("input", () => {
-			inputs[input.name] = Number(range.value);
+			inputs[name] = Number(range.value);
 			value.textContent = range.value;
 			onChange();
 		});
@@ -76,52 +69,44 @@ async function main() {
 	const replayButton = document.getElementById("replay");
 	if (!replayButton) return;
 
-	const loaded = await fetchPack();
-	if (!loaded) return;
-	const { pack, profile } = loaded;
+	const anim = await fetchAnim();
+	if (!anim) return;
 
-	renderMoveList(moveList, pack);
+	renderMoveList(moveList, anim);
 
 	const name = new URLSearchParams(globalThis.location.search).get("name");
-	const template = pack.moves.find((m) => m.name === name);
+	const move = name ? anim.move[name] : undefined;
 
-	if (!template) {
+	if (!name || !move) {
 		label.textContent = name
 			? `${name} というmoveはありません`
 			: "moveを選んでください";
 		return;
 	}
 
-	label.textContent = template.loop ? `${template.name} (loop)` : template.name;
+	label.textContent = move.loop ? `${name} (loop)` : name;
 
 	const { app, viewport } = await setupStage(stage);
 
-	const character = await loadCharacter(`/pack/${pack.psd}`);
+	const character = await loadCharacter(`/pack/${anim.psd}`);
 	viewport.addChild(character.container);
 
-	const bodyRig = makeBodyRig(character.nodes, pack.groups);
-	const groupRigs = makeGroupRigs(character.nodes, pack.groups);
+	const bodyRig = makeBodyRig(character.nodes, anim.group);
+	const groupRigs = makeGroupRigs(character.nodes, anim.group);
 
-	const poseTemplate = makeTemplate(bodyRig);
-	const applyFace = makeApplyFace(character.nodes, pack.faces);
+	const applyFace = makeApplyFace(character.nodes, anim.face);
+	applyFace(anim.idle.face);
 
-	const inputs = emptyInputs(profile);
-	const resolve = () => {
-		const move = resolveMoves(pack, inputs).find((m) => m.name === name);
-		if (!move) return new Map<string, Animation>();
-		return makeAnims(move, poseTemplate);
-	};
+	const inputs = emptyInputs(anim);
+	let anims = makeAnims(move, inputs, bodyRig.h);
 
-	let anims = resolve();
-	applyFace(template.face);
-
-	renderInputs(inputList, profile, inputs, () => {
-		anims = resolve();
+	renderInputs(inputList, inputs, () => {
+		anims = makeAnims(move, inputs, bodyRig.h);
 	});
 
 	let time = 0;
 
-	replayButton.hidden = template.loop;
+	replayButton.hidden = move.loop;
 	replayButton.addEventListener("click", () => {
 		time = 0;
 	});

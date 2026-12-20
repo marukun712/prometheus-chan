@@ -6,24 +6,20 @@
 		"check": "tsc --noEmit && biome check --write ./",
 		"check:unsafe": "tsc --noEmit && biome check --write --unsafe ./",
 		"build": "bun build --target=browser --outdir dist views/index.html views/move.html",
-		"fmt": "kdlfmt format ./conf ./packs --kdl-version v1",
 		"runner": "bun src/main.ts",
 		"loadtest": "bun loadtest/exporter.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.11",
-		"@types/bun": "latest",
-		"kdlfmt": "^0.1.7"
+		"@types/bun": "latest"
 	},
 	"peerDependencies": {
 		"typescript": "^7"
 	},
 	"dependencies": {
-		"@bgotink/kdl": "^0.4.1",
 		"@elysia/static": "^1.4.11",
 		"@kokoro/rig": "npm:@jsr/kokoro__rig@^0.10.2",
 		"elysia": "^1.4.30",
-		"gsap": "^3.15.0",
 		"mathjs": "^15.2.0",
 		"pixi-viewport": "^6.0.3",
 		"pixi.js": "^8.22.0",

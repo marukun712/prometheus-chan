@@ -1,0 +1,23 @@
+groups:
+  - name: node
+    rules:
+      - alert: HighCpu
+        expr: 1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5s])) > 0.8
+        annotations:
+          summary: CPU使用率が80%を超えています
+      - alert: HighMemory
+        expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes > 0.8
+        annotations:
+          summary: メモリ使用率が80%を超えています
+      - alert: DiskFull
+        expr: 1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} > 0.9
+        annotations:
+          summary: ディスク使用率が90%を超えています
+      - alert: HighNetwork
+        expr: rate(node_network_receive_bytes_total[5s]) / node_network_speed_bytes > 0.8 or rate(node_network_transmit_bytes_total[5s]) / node_network_speed_bytes > 0.8
+        annotations:
+          summary: 通信量が帯域の80%を超えています
+      - alert: HighTemperature
+        expr: node_hwmon_temp_celsius > 80
+        annotations:
+          summary: 温度が80度を超えています

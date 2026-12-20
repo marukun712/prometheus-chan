@@ -2,22 +2,26 @@ import {
 	type Animation,
 	byName,
 	drawPSD,
+	getMeshPosition,
 	groupNodes,
 	loop,
 	or,
 	type Pose,
 	Rig,
 	resolveSeqExpr,
+	type SeqExpr,
 	type SpriteNode,
 	Switcher,
 	setupCanvas,
 	walkPSD,
 	withParent,
 } from "@kokoro/rig";
+import { all, create } from "mathjs/number";
 import { Container } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import type { Group as GroupConf, Move } from "../src/schema.ts";
+import type { Anim, Inputs, Move } from "../src/schema.ts";
 
+const math = create(all);
 const meshVertices = 50;
 const bodyGroup = "body";
 
@@ -48,16 +52,16 @@ export async function loadCharacter(url: string) {
 	return { container, nodes };
 }
 
-export function makeBodyRig(nodes: SpriteNode[], groups: GroupConf[]) {
-	const grouped = new Set(groups.flatMap((group) => group.layers));
+export function makeBodyRig(nodes: SpriteNode[], groups: Anim["group"]) {
+	const grouped = new Set(Object.values(groups).flat());
 	return new Rig(nodes.filter((node) => !grouped.has(node.name)));
 }
 
-export function makeGroupRigs(nodes: SpriteNode[], groups: GroupConf[]) {
+export function makeGroupRigs(nodes: SpriteNode[], groups: Anim["group"]) {
 	const rigs = new Map<string, Rig>();
-	for (const group of groups) {
-		const matched = groupNodes(nodes, or(...group.layers.map(byName)));
-		if (matched.nodes.length > 0) rigs.set(group.name, new Rig(matched.nodes));
+	for (const [name, layers] of Object.entries(groups)) {
+		const matched = groupNodes(nodes, or(...layers.map(byName)));
+		if (matched.nodes.length > 0) rigs.set(name, new Rig(matched.nodes));
 	}
 	return rigs;
 }
@@ -73,34 +77,67 @@ export function makeApplyFace(nodes: SpriteNode[], faces: string[]) {
 	};
 }
 
-export function makeApplyProps(nodes: SpriteNode[], props: string[]) {
-	const switcher = new Switcher(nodes, props);
+function makeTemplate(height: number): Record<string, Pose> {
+	const size = height * 0.1;
+	const pivot = { u: 0.5, v: 1 };
 
-	return (shown: string[]) => {
-		switcher.apply(
-			Object.fromEntries(props.map((prop) => [prop, shown.includes(prop)])),
-		);
+	return {
+		neutral: () => ({ tx: 0, ty: 0, rot: 0, pivot }),
+		up: () => ({ tx: 0, ty: -size, rot: 0, pivot }),
+		down: () => ({ tx: 0, ty: size, rot: 0, pivot }),
+		left: () => ({ tx: -size, ty: 0, rot: 0, pivot }),
+		right: () => ({ tx: size, ty: 0, rot: 0, pivot }),
+		leanLeft: () => ({ tx: 0, ty: 0, rot: -0.1, pivot }),
+		leanRight: () => ({ tx: 0, ty: 0, rot: 0.1, pivot }),
+		swing: (u, v) => {
+			const { fromBottom } = getMeshPosition(u, v);
+			return { tx: size * fromBottom, ty: 0, rot: 0, pivot };
+		},
+		shrink: (u, v) => {
+			const { fromTop, fromCenterX } = getMeshPosition(u, v);
+			return { tx: -size * fromCenterX, ty: size * fromTop, rot: 0, pivot };
+		},
 	};
 }
 
-export function makeAnims(move: Move, template: Record<string, Pose>) {
-	return new Map(
-		move.groups.map((group): [string, Animation] => {
-			const anim = resolveSeqExpr(template, group.seq);
-			if (!move.loop) return [group.name, anim];
-
-			return [group.name, loop(anim, seqDuration(group.seq))];
-		}),
-	);
+function evaluate(value: number | string, inputs: Inputs) {
+	if (typeof value === "number") return value;
+	return Number(math.evaluate(value, { ...inputs }));
 }
 
-// loop再生用に、seqの合計時間を求める
-export function seqDuration(seq: Move["groups"][number]["seq"]) {
-	let duration = 0;
-	for (const clip of seq) {
-		duration += clip.duration;
+export function makeAnims(move: Move, inputs: Inputs, height: number) {
+	const template = makeTemplate(height);
+	const anims = new Map<string, Animation>();
+
+	for (const [name, clips] of Object.entries(move.group)) {
+		let total = 0;
+		const seqExpr: SeqExpr = clips.map((clip) => {
+			const duration = evaluate(clip.duration, inputs);
+			total += duration;
+
+			const pose =
+				typeof clip.pose === "string"
+					? clip.pose
+					: { lerp: clip.pose.lerp, t: evaluate(clip.pose.t, inputs) };
+
+			return { pose, duration, ease: clip.ease };
+		});
+
+		const anim = resolveSeqExpr(template, seqExpr);
+		anims.set(name, move.loop ? loop(anim, total) : anim);
 	}
-	return duration;
+
+	return anims;
+}
+
+export function moveDuration(move: Move, inputs: Inputs) {
+	let longest = 0;
+	for (const clips of Object.values(move.group)) {
+		let total = 0;
+		for (const clip of clips) total += evaluate(clip.duration, inputs);
+		longest = Math.max(longest, total);
+	}
+	return longest;
 }
 
 export function applyAnim(

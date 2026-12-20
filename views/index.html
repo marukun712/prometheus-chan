@@ -11,7 +11,6 @@
   <style>
     :root {
       --edge: 20px;
-      --actions-height: 62px;
       --panel-border: #f0c4d2;
       --panel-bg: #fffafb;
       --panel-shadow: 0 6px 20px rgba(190, 140, 160, 0.25);
@@ -28,64 +27,6 @@
 
     canvas {
       display: block;
-    }
-
-    #state {
-      position: fixed;
-      left: var(--edge);
-      top: var(--edge);
-      max-width: calc(100vw - var(--edge) * 2);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px 26px;
-      font-size: clamp(18px, 2.2vw, 26px);
-      line-height: 1.5;
-      text-shadow: 0 0 6px #ffffff, 0 0 12px #ffffff;
-    }
-
-    #state span {
-      white-space: pre-line;
-      text-align: center;
-    }
-
-    #actions {
-      position: fixed;
-      left: var(--edge);
-      bottom: var(--edge);
-      display: flex;
-      gap: 10px;
-    }
-
-    #actions button {
-      padding: 13px 24px;
-      border: 2px solid var(--panel-border);
-      border-radius: 14px;
-      background-color: var(--panel-bg);
-      box-shadow: var(--panel-shadow);
-      font-family: inherit;
-      font-size: 17px;
-      color: var(--panel-text);
-      cursor: pointer;
-    }
-
-    #care {
-      position: fixed;
-      z-index: 1;
-      left: var(--edge);
-      bottom: calc(var(--edge) + var(--actions-height));
-      width: min(380px, calc(100vw - var(--edge) * 2));
-      max-height: 44vh;
-      overflow-y: auto;
-      box-sizing: border-box;
-      margin: 0;
-      padding: 16px 18px 16px 36px;
-      border: 2px solid var(--panel-border);
-      border-radius: 18px;
-      background-color: var(--panel-bg);
-      box-shadow: var(--panel-shadow);
-      font-size: 17px;
-      line-height: 1.7;
-      color: var(--panel-text);
     }
 
     #chat {
@@ -129,7 +70,6 @@
       line-height: 1.7;
     }
 
-    #care li+li,
     #chat-log li+li {
       margin-top: 10px;
     }
@@ -146,24 +86,11 @@
         --edge: 14px;
       }
 
-      #state {
-        gap: 10px 20px;
-      }
-
-      #care,
       #chat {
         left: var(--edge);
         right: var(--edge);
         width: auto;
-      }
-
-      #chat {
-        bottom: calc(var(--edge) + var(--actions-height));
         max-height: 34vh;
-      }
-
-      #care {
-        max-height: 40vh;
       }
     }
   </style>
@@ -171,11 +98,6 @@
 
 <body>
   <div id="stage"></div>
-  <div id="state"></div>
-  <ul id="care" hidden></ul>
-  <div id="actions">
-    <button id="care-toggle" type="button">おせわ</button>
-  </div>
   <div id="chat">
     <p id="chat-title">メッセージ</p>
     <ul id="chat-log"></ul>
