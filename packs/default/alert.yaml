@@ -3,26 +3,26 @@ server:
 alert:
   HighCpu:
     face: angry
-    move: nod
+    move: huff
     firing: voices/はあ…….wav
     resolved: voices/よしっ.wav
   HighMemory:
     face: angry
-    move: nod
-    firing: voices/はあ…….wav
+    move: huff
+    firing: voices/だめです.wav
     resolved: voices/よしっ.wav
   DiskFull:
     face: sad
     move: nod
-    firing: voices/疲れました……。今日の会話量、上限オーバーです……。.wav
-    resolved: voices/よしっ.wav
+    firing: voices/だめです.wav
+    resolved: voices/おつかれさまです.wav
   HighNetwork:
-    face: angry
-    move: nod
-    firing: voices/はあ…….wav
-    resolved: voices/よしっ.wav
+    face: tired
+    move: wobble
+    firing: voices/疲れました……。今日の会話量、上限オーバーです……。.wav
+    resolved: voices/おつかれさまです.wav
   HighTemperature:
     face: tired
-    move: nod
-    firing: voices/疲れました……。今日の会話量、上限オーバーです……。.wav
-    resolved: voices/よしっ.wav
+    move: wobble
+    firing: voices/はあ…….wav
+    resolved: voices/おつかれさまです.wav

@@ -9,7 +9,10 @@ query:
 psd: images/character_props.psd
 face: [default, tired, wink, sad, angry]
 group:
-  face: [face, iris_R, iris_L, eyebrow_L, eyebrow_R, mouth, glasses]
+  eyes: [iris_R, iris_L]
+  eyebrow: [eyebrow_L, eyebrow_R]
+  mouth: [mouth]
+  glasses: [glasses]
   front-hair: [front_hair]
   back-hair: [back_hair]
   list: [list]
@@ -22,11 +25,147 @@ move:
     loop: true
     group:
       body:
-        - { pose: { lerp: [neutral, up], t: head }, duration: 1.5 }
-        - { pose: neutral, duration: 1.5 }
+        - {
+            pose: { lerp: [neutral, up], t: "0.05 + 0.1 * head" },
+            duration: "1.6 - head",
+            ease: "t^2 * (3 - 2 * t)",
+          }
+        - { pose: neutral, duration: "1.6 - head", ease: "t^2 * (3 - 2 * t)" }
+      front-hair:
+        - {
+            pose: { lerp: [neutral, swing], t: 0.1 },
+            duration: "1.6 - head",
+            ease: "t^2 * (3 - 2 * t)",
+          }
+        - {
+            pose: { lerp: [neutral, swing], t: -0.1 },
+            duration: "1.6 - head",
+            ease: "t^2 * (3 - 2 * t)",
+          }
+      back-hair:
+        - {
+            pose: { lerp: [neutral, swing], t: -0.08 },
+            duration: "1.6 - head",
+            ease: "t^2 * (3 - 2 * t)",
+          }
+        - {
+            pose: { lerp: [neutral, swing], t: 0.08 },
+            duration: "1.6 - head",
+            ease: "t^2 * (3 - 2 * t)",
+          }
+      eyes:
+        - {
+            pose: { lerp: [neutral, left], t: 0.1 },
+            duration: 0.2,
+            ease: "1 - (1 - t)^3",
+          }
+        - { pose: { lerp: [neutral, left], t: 0.1 }, duration: 1.8 }
+        - {
+            pose: { lerp: [neutral, right], t: 0.1 },
+            duration: 0.2,
+            ease: "1 - (1 - t)^3",
+          }
+        - { pose: { lerp: [neutral, right], t: 0.1 }, duration: 1.8 }
+      eyebrow:
+        - { pose: { lerp: [neutral, down], t: "0.15 * head" }, duration: 1 }
+      glasses:
+        - { pose: { lerp: [neutral, down], t: "0.1 * hands" }, duration: 1 }
+      list: &list
+        - {
+            pose: { lerp: [neutral, leanLeft], t: "0.1 + 0.9 * hands" },
+            duration: "1.2 - 0.8 * hands",
+            ease: "t^2 * (3 - 2 * t)",
+          }
+        - {
+            pose: { lerp: [neutral, leanRight], t: "0.1 + 0.9 * hands" },
+            duration: "1.2 - 0.8 * hands",
+            ease: "t^2 * (3 - 2 * t)",
+          }
+      mail: &mail
+        - {
+            pose: { lerp: [neutral, right], t: "3 * mail_in" },
+            duration: "1 / (1 + 2 * mail_in)",
+            ease: "1 - (1 - t)^3",
+          }
+        - {
+            pose: { lerp: [neutral, left], t: "3 * mail_out" },
+            duration: "1 / (1 + 2 * mail_out)",
+            ease: "1 - (1 - t)^3",
+          }
+  wobble:
+    loop: true
+    group:
+      body:
+        - {
+            pose: { lerp: [neutral, leanLeft], t: 0.3 },
+            duration: 1,
+            ease: "t^2 * (3 - 2 * t)",
+          }
+        - {
+            pose: { lerp: [neutral, leanRight], t: 0.3 },
+            duration: 1,
+            ease: "t^2 * (3 - 2 * t)",
+          }
+      front-hair:
+        - {
+            pose: { lerp: [neutral, swing], t: -0.15 },
+            duration: 1,
+            ease: "t^2 * (3 - 2 * t)",
+          }
+        - {
+            pose: { lerp: [neutral, swing], t: 0.15 },
+            duration: 1,
+            ease: "t^2 * (3 - 2 * t)",
+          }
+      back-hair:
+        - {
+            pose: { lerp: [neutral, swing], t: -0.12 },
+            duration: 1,
+            ease: "t^2 * (3 - 2 * t)",
+          }
+        - {
+            pose: { lerp: [neutral, swing], t: 0.12 },
+            duration: 1,
+            ease: "t^2 * (3 - 2 * t)",
+          }
+      eyes:
+        - { pose: { lerp: [neutral, down], t: 0.1 }, duration: 1 }
+      glasses:
+        - { pose: { lerp: [neutral, down], t: 0.3 }, duration: 1 }
+      list: *list
+      mail: *mail
+  huff:
+    loop: false
+    group:
+      body:
+        - {
+            pose: { lerp: [neutral, up], t: 0.2 },
+            duration: 0.2,
+            ease: "1 - (1 - t)^3",
+          }
+        - { pose: { lerp: [neutral, leanLeft], t: 0.3 }, duration: 0.15 }
+        - { pose: { lerp: [neutral, leanRight], t: 0.3 }, duration: 0.15 }
+        - { pose: { lerp: [neutral, leanLeft], t: 0.3 }, duration: 0.15 }
+        - { pose: { lerp: [neutral, leanRight], t: 0.3 }, duration: 0.15 }
+        - { pose: neutral, duration: 0.4, ease: "t^2 * (3 - 2 * t)" }
+      eyebrow:
+        - { pose: { lerp: [neutral, down], t: 0.2 }, duration: 0.2 }
+        - { pose: { lerp: [neutral, down], t: 0.2 }, duration: 0.8 }
+        - { pose: neutral, duration: 0.4 }
+      front-hair:
+        - { pose: { lerp: [neutral, swing], t: 0.2 }, duration: 0.3 }
+        - { pose: { lerp: [neutral, swing], t: -0.2 }, duration: 0.3 }
+        - { pose: { lerp: [neutral, swing], t: 0.1 }, duration: 0.3 }
+        - { pose: neutral, duration: 0.5, ease: "t^2 * (3 - 2 * t)" }
   nod:
     loop: false
     group:
       body:
-        - { pose: down, duration: 0.3 }
+        - { pose: down, duration: 0.3, ease: "t^2 * (3 - 2 * t)" }
+        - { pose: neutral, duration: 0.4, ease: "t^2 * (3 - 2 * t)" }
+      glasses:
+        - { pose: { lerp: [neutral, down], t: 0.3 }, duration: 0.4 }
         - { pose: neutral, duration: 0.3 }
+      front-hair:
+        - { pose: { lerp: [neutral, swing], t: 0.1 }, duration: 0.4 }
+        - { pose: neutral, duration: 0.3, ease: "t^2 * (3 - 2 * t)" }
