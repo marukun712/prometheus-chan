@@ -1,12 +1,12 @@
 import { loadMetric, loadPack, loadProfile } from "./load.ts";
 import { CharacterRunner } from "./runner.ts";
 
-const [target, metricFile] = Deno.args;
+const [target, metricFile] = process.argv.slice(2);
 const [packName, profileName] = (target ?? "").split("/");
 
 if (!packName || !profileName || !metricFile) {
-	console.error("使い方: deno task runner <pack>/<profile> <metrics>");
-	Deno.exit(1);
+	console.error("使い方: bun run runner <pack>/<profile> <metrics>");
+	process.exit(1);
 }
 
 const packDir = `./packs/${packName}`;

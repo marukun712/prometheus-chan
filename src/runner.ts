@@ -195,8 +195,8 @@ export class CharacterRunner {
 			.get("/conf", () => this.conf())
 			.get(
 				"/move",
-				async () =>
-					new Response(await Deno.readTextFile("dist/move.html"), {
+				() =>
+					new Response(Bun.file("dist/move.html"), {
 						headers: { "content-type": "text/html; charset=utf-8" },
 					}),
 			)
@@ -209,6 +209,6 @@ export class CharacterRunner {
 			)
 			.use(staticPlugin({ assets: "dist", prefix: "/" }));
 
-		Deno.serve({ port: this.metric.server.port }, app.fetch);
+		app.listen(this.metric.server.port);
 	}
 }

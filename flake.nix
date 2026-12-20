@@ -22,7 +22,7 @@
       {
         devShell = pkgs.mkShell {
           buildInputs = [
-            pkgs.deno
+            pkgs.bun
           ];
         };
       }

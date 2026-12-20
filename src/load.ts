@@ -1,16 +1,17 @@
+import { readFileSync } from "node:fs";
 import { ZodError } from "zod";
 import { parseMetric, parsePack, parseProfile } from "./config.ts";
 
 function load<T>(path: string, parse: (text: string) => T): T {
 	try {
-		return parse(Deno.readTextFileSync(path));
+		return parse(readFileSync(path, "utf-8"));
 	} catch (e) {
 		if (e instanceof ZodError) {
 			console.error(`${path} の設定が不正です`, e.issues);
 		} else {
 			console.error(`${path} を読み込めません`, e);
 		}
-		Deno.exit(1);
+		process.exit(1);
 	}
 }
 

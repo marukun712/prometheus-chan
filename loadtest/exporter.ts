@@ -230,4 +230,4 @@ function handler(request: Request): Response {
 	return new Response("not found", { status: 404 });
 }
 
-Deno.serve({ port: 9100 }, handler);
+Bun.serve({ port: 9100, fetch: handler });
